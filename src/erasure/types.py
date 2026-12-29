@@ -16,6 +16,8 @@ MANIFEST_ENTRY_FIXED_BYTES = 16
 JOURNAL_ROW_FIXED_BYTES = 48
 JOURNAL_INDEX_ENTRY_BYTES = 16
 RECEIPT_FIXED_BYTES = 64
+WRITER_ID_ROW_BYTES = 16
+MANIFEST_WRITER_ID_ROW_BYTES = 24
 
 VALID_POLICIES = (
     "periodic_replay",
@@ -23,6 +25,9 @@ VALID_POLICIES = (
     "sparse_selective_value",
     "sparse_replay",
     "dense_journal",
+    "suffix_replay",
+    "provenance_blocks",
+    "provenance_blocks_noreuse",
     "unsafe_live",
 )
 
@@ -33,6 +38,14 @@ DURABLE_POLICIES = (
     "sparse_replay",
     "dense_journal",
 )
+
+NBR_POLICIES = (
+    "suffix_replay",
+    "provenance_blocks",
+    "provenance_blocks_noreuse",
+)
+
+ALL_DURABLE_POLICIES = DURABLE_POLICIES + NBR_POLICIES
 
 
 class ErasureError(Exception):
@@ -221,10 +234,17 @@ class ServiceConfig:
     retry_ttl_epochs: int = 10000
     codec_version: int = CODEC_VERSION
     journal_index_enabled: bool = True
+    block_size_l: int = 64
+    provenance_budget_frac: float = 0.5
+    query_edge_type: str = "all"
+    block_codec: str = "json_v1"
+    checkpoint_refresh: bool = False
 
     def __post_init__(self) -> None:
         if self.policy not in VALID_POLICIES:
             raise ValueError(f"Unknown policy: {self.policy}")
+        if self.block_codec not in ("json_v1", "bin_v2"):
+            raise ValueError(f"Unknown block_codec: {self.block_codec!r}")
         if self.num_nodes <= 0:
             raise ValueError("num_nodes must be positive")
         if self.memory_dim <= 0:
@@ -237,6 +257,10 @@ class ServiceConfig:
             raise ValueError("budget_b must be non-negative")
         if self.shard_size <= 0:
             raise ValueError("shard_size must be positive")
+        if self.block_size_l <= 0:
+            raise ValueError("block_size_l must be positive")
+        if not (0.0 <= float(self.provenance_budget_frac) <= 1.0):
+            raise ValueError("provenance_budget_frac must be in [0.0, 1.0]")
 
     def num_shards(self) -> int:
         return (self.num_nodes + self.shard_size - 1) // self.shard_size
@@ -266,6 +290,8 @@ class ServiceConfig:
             "journal_index_enabled": self.journal_index_enabled,
             "codec_version": self.codec_version,
         }
+        if self.checkpoint_refresh:
+            payload["checkpoint_refresh"] = True
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
         return hashlib.sha256(raw).hexdigest()[:16]
 

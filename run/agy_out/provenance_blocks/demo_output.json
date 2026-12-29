@@ -1,0 +1,26 @@
+{
+  "del1_status": "deleted",
+  "del1_block_decisions": [
+    {
+      "block_id": 2,
+      "action": "replay",
+      "reason": "events_changed",
+      "events": 7
+    },
+    {
+      "block_id": 3,
+      "action": "reuse",
+      "reason": "hit",
+      "events": 8
+    }
+  ],
+  "del1_transitions_skipped_pb": 8,
+  "del1_transitions_skipped_noreuse": 0,
+  "evicted_blocks_before_del2": 1,
+  "sigkill_rc": -9,
+  "recovered_epoch": 2,
+  "retry_replayed_receipt": true,
+  "retry_status": "deleted",
+  "pb_oracle_exact_match": true,
+  "noreuse_oracle_exact_match": true
+}

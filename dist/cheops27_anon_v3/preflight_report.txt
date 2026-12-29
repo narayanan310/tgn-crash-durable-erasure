@@ -1,0 +1,75 @@
+PDF: cheops27_submission_anon_v3.pdf (657,221 bytes)
+Total pages: 6 (5 technical + 1 References; limit: <=6 technical + References)
+Page 1 rect: (0.0, 0.0, 612.0, 792.0) (US Letter = (0.0, 0.0, 612.0, 792.0))
+
+Page margins (excluding centered page-number footer):
+  p.1: L=0.750in R=0.751in T=0.999in B=1.053in | block W=6.999in H=8.948in
+  p.2: L=0.750in R=0.750in T=1.001in B=1.428in | block W=7.000in H=8.571in
+  p.3: L=0.750in R=0.750in T=1.001in B=2.448in | block W=7.000in H=7.552in
+  p.4: L=0.750in R=0.755in T=1.001in B=1.010in | block W=6.995in H=8.989in
+  p.5: L=0.750in R=0.792in T=1.001in B=4.782in | block W=6.958in H=5.217in
+  p.6: L=0.750in R=0.753in T=0.994in B=5.616in | block W=6.997in H=4.390in
+
+Measured PDF font sizes (ALL font/size pairs by char count):
+  10.05 pt  TimesNewRomanPSMT              chars=13168
+  10.05 pt  TimesNewRomanPS-BoldMT         chars=1208
+  10.05 pt  CourierNewPSMT                 chars=851
+  10.05 pt  TimesNewRomanPS-ItalicMT       chars=450
+  10.10 pt  HelveticaNeue-Bold             chars=189
+  10.80 pt  HelveticaNeue-Bold             chars=184
+  15.49 pt  HelveticaNeue-Bold             chars=87
+  10.05 pt  CourierNewPS-BoldMT            chars=37
+  11.20 pt  HelveticaNeue-Bold             chars=10
+  10.50 pt  HelveticaNeue-Bold             chars=8
+Minimum text span size anywhere in PDF: 10.05 pt (max: 15.49 pt)
+Spans strictly below 10.00 pt: 0
+
+Measured baseline leading (lines <= 10.2 pt, n=239): min=12.00 pt, median=12.00 pt, max=15.00 pt, below_12pt=0
+
+Literal HTML entities in PDF text: NONE (0)
+
+Abstract exact match (abstract.txt == prompt): True (1012 chars)
+Abstract exact match (PDF p.1 alnum stream == prompt): True
+
+Citation <-> Bibliography check:
+  [1] in_body=True in_refs=True
+  [2] in_body=True in_refs=True
+  [3] in_body=True in_refs=True
+  [4] in_body=True in_refs=True
+  [5] in_body=True in_refs=True
+  [6] in_body=True in_refs=True
+  [7] in_body=True in_refs=True
+LateGraph 'December 18, 2026' on References page: True
+
+Embedded figure check (expected 7.00 in wide @ 300 DPI, min label 10.00 pt):
+  Page 2: 2100x915 px drawn at 7.00 in wide -> 300 effective DPI (label scale 1.00x -> min fig label 10.00 pt)
+  Page 3: 2100x855 px drawn at 7.00 in wide -> 300 effective DPI (label scale 1.00x -> min fig label 10.00 pt)
+
+Anonymity scan:
+  PDF_TEXT      : CLEAN
+  PDF_META      : CLEAN
+  PDF_URIS      : CLEAN
+  ABSTRACT      : CLEAN
+  REFS_BIB      : CLEAN
+  TEX_SRC       : CLEAN
+  MANUSCRIPT_MD : CLEAN
+PDF URIs: ['https://medium.com/stanford-cs224w/you-deleted-the-user-your-gnn-didnt-a6a26c9948c5', 'https://medium.com/stanford-cs224w/you-deleted-the-user-your-gnn-didnt-a6a26c9948c5', 'https://medium.com/stanford-cs224w/you-deleted-the-user-your-gnn-didnt-a6a26c9948c5', 'https://github.com/yJLiGit/CS224_Final_Project_LateGraph', 'https://github.com/yJLiGit/CS224_Final_Project_LateGraph', 'https://www.sqlite.org/wal.html']
+PDF metadata: {'format': 'PDF 1.4', 'title': 'Checkpoint Renewal and Budgeted Provenance for Repeatedly Erased Temporal Graph Networks', 'author': '', 'subject': '', 'keywords': '', 'creator': '', 'producer': '', 'creationDate': "D:20261229190346+00'00'", 'modDate': "D:20261229190346+00'00'", 'trapped': '', 'encryption': None}
+
+Embedded fonts: 10/10 checked, unembedded=0
+  xref=  4  ext=ttf     bytes=  65140  AAAAAA+TimesNewRomanPSMT
+  xref=  5  ext=ttf     bytes=  11540  BAAAAA+HelveticaNeue-Bold
+  xref=  6  ext=ttf     bytes=  42296  CAAAAA+TimesNewRomanPS-ItalicMT
+  xref=  7  ext=ttf     bytes=   7252  DAAAAA+HelveticaNeue-Bold
+  xref=  8  ext=ttf     bytes=  16940  EAAAAA+HelveticaNeue-Bold
+  xref=  9  ext=ttf     bytes=  48684  FAAAAA+TimesNewRomanPS-BoldMT
+  xref= 10  ext=ttf     bytes=  40980  GAAAAA+CourierNewPSMT
+  xref= 11  ext=ttf     bytes=  14516  HAAAAA+HelveticaNeue-Bold
+  xref= 14  ext=ttf     bytes=  25356  IAAAAA+CourierNewPS-BoldMT
+  xref= 26  ext=ttf     bytes=   7224  JAAAAA+HelveticaNeue-Bold
+
+Searchable text tokens (12/12 found): missing=[]
+Stale '96/96' absent from PDF: True
+Corrected verification sentence present in PDF: True
+
+PREFLIGHT RESULT: PASS

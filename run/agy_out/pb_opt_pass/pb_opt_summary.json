@@ -1,0 +1,407 @@
+{
+  "models": {
+    "wikipedia_val_ap": 0.8054,
+    "mooc_val_ap": 0.6446
+  },
+  "step3_codec": {
+    "wikipedia": {
+      "isolated_3a": {
+        "json_v1": {
+          "n_blocks": 9,
+          "total_bytes": 199671,
+          "mean_block_bytes": 22185.7,
+          "encode_all_blocks_ms": 3.908,
+          "decode_all_blocks_ms": 3.176
+        },
+        "bin_v2": {
+          "n_blocks": 9,
+          "total_bytes": 139243,
+          "mean_block_bytes": 15471.4,
+          "encode_all_blocks_ms": 2.356,
+          "decode_all_blocks_ms": 4.514
+        }
+      },
+      "same_budget_3b": [
+        {
+          "dataset": "wikipedia",
+          "budget_label": "tight",
+          "budget_b": 156560,
+          "codec": "json_v1",
+          "blocks_stored_init": 3,
+          "prov_bytes_init": 67975,
+          "p50_ms": 89.546,
+          "p95_ms": 111.766,
+          "blocks_reused_mean": 1.47,
+          "committed_repair_bytes_mean": 106427.7,
+          "ingest_ms_per_event": 0.957,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "wikipedia",
+          "budget_label": "tight",
+          "budget_b": 156560,
+          "codec": "bin_v2",
+          "blocks_stored_init": 5,
+          "prov_bytes_init": 77810,
+          "p50_ms": 77.521,
+          "p95_ms": 115.149,
+          "blocks_reused_mean": 2.6,
+          "committed_repair_bytes_mean": 113523.7,
+          "ingest_ms_per_event": 0.968,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "wikipedia",
+          "budget_label": "medium",
+          "budget_b": 280992,
+          "codec": "json_v1",
+          "blocks_stored_init": 6,
+          "prov_bytes_init": 134317,
+          "p50_ms": 36.079,
+          "p95_ms": 62.172,
+          "blocks_reused_mean": 1.53,
+          "committed_repair_bytes_mean": 168418.0,
+          "ingest_ms_per_event": 1.035,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "wikipedia",
+          "budget_label": "medium",
+          "budget_b": 280992,
+          "codec": "bin_v2",
+          "blocks_stored_init": 9,
+          "prov_bytes_init": 139747,
+          "p50_ms": 38.335,
+          "p95_ms": 60.123,
+          "blocks_reused_mean": 1.53,
+          "committed_repair_bytes_mean": 145364.3,
+          "ingest_ms_per_event": 1.024,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "wikipedia",
+          "budget_label": "generous",
+          "budget_b": 419711,
+          "codec": "bin_v2",
+          "blocks_stored_init": 9,
+          "prov_bytes_init": 139747,
+          "p50_ms": 39.484,
+          "p95_ms": 60.615,
+          "blocks_reused_mean": 1.53,
+          "committed_repair_bytes_mean": 168100.3,
+          "ingest_ms_per_event": 1.041,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "wikipedia",
+          "budget_label": "generous",
+          "budget_b": 419711,
+          "codec": "json_v1",
+          "blocks_stored_init": 9,
+          "prov_bytes_init": 200175,
+          "p50_ms": 40.34,
+          "p95_ms": 61.365,
+          "blocks_reused_mean": 1.53,
+          "committed_repair_bytes_mean": 191154.0,
+          "ingest_ms_per_event": 1.052,
+          "budget_violations": 0
+        }
+      ]
+    },
+    "mooc": {
+      "isolated_3a": {
+        "json_v1": {
+          "n_blocks": 9,
+          "total_bytes": 163991,
+          "mean_block_bytes": 18221.2,
+          "encode_all_blocks_ms": 3.352,
+          "decode_all_blocks_ms": 2.721
+        },
+        "bin_v2": {
+          "n_blocks": 9,
+          "total_bytes": 111422,
+          "mean_block_bytes": 12380.2,
+          "encode_all_blocks_ms": 2.396,
+          "decode_all_blocks_ms": 4.156
+        }
+      },
+      "same_budget_3b": [
+        {
+          "dataset": "mooc",
+          "budget_label": "tight",
+          "budget_b": 72008,
+          "codec": "json_v1",
+          "blocks_stored_init": 2,
+          "prov_bytes_init": 36912,
+          "p50_ms": 110.328,
+          "p95_ms": 115.254,
+          "blocks_reused_mean": 0.0,
+          "committed_repair_bytes_mean": 52578.8,
+          "ingest_ms_per_event": 0.69,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "mooc",
+          "budget_label": "tight",
+          "budget_b": 72008,
+          "codec": "bin_v2",
+          "blocks_stored_init": 2,
+          "prov_bytes_init": 25096,
+          "p50_ms": 46.001,
+          "p95_ms": 115.023,
+          "blocks_reused_mean": 0.0,
+          "committed_repair_bytes_mean": 47538.5,
+          "ingest_ms_per_event": 0.671,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "mooc",
+          "budget_label": "medium",
+          "budget_b": 176816,
+          "codec": "json_v1",
+          "blocks_stored_init": 5,
+          "prov_bytes_init": 92404,
+          "p50_ms": 51.836,
+          "p95_ms": 79.951,
+          "blocks_reused_mean": 0.0,
+          "committed_repair_bytes_mean": 111243.7,
+          "ingest_ms_per_event": 0.682,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "mooc",
+          "budget_label": "medium",
+          "budget_b": 176816,
+          "codec": "bin_v2",
+          "blocks_stored_init": 8,
+          "prov_bytes_init": 100119,
+          "p50_ms": 49.155,
+          "p95_ms": 80.787,
+          "blocks_reused_mean": 0.0,
+          "committed_repair_bytes_mean": 93716.7,
+          "ingest_ms_per_event": 0.684,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "mooc",
+          "budget_label": "generous",
+          "budget_b": 299479,
+          "codec": "bin_v2",
+          "blocks_stored_init": 9,
+          "prov_bytes_init": 111926,
+          "p50_ms": 47.211,
+          "p95_ms": 80.94,
+          "blocks_reused_mean": 0.0,
+          "committed_repair_bytes_mean": 93716.7,
+          "ingest_ms_per_event": 0.674,
+          "budget_violations": 0
+        },
+        {
+          "dataset": "mooc",
+          "budget_label": "generous",
+          "budget_b": 299479,
+          "codec": "json_v1",
+          "blocks_stored_init": 9,
+          "prov_bytes_init": 164495,
+          "p50_ms": 52.915,
+          "p95_ms": 80.506,
+          "blocks_reused_mean": 0.0,
+          "committed_repair_bytes_mean": 113643.3,
+          "ingest_ms_per_event": 0.692,
+          "budget_violations": 0
+        }
+      ]
+    }
+  },
+  "step4_heldout_100": {
+    "wikipedia_generous": {
+      "dataset": "wikipedia",
+      "budget_label": "generous",
+      "budget_b": 419711,
+      "arms": {
+        "provenance_blocks__json_v1": {
+          "n_requests": 100,
+          "p50_ms": 41.181,
+          "p95_ms": 65.375,
+          "mean_ms": 40.796,
+          "committed_repair_bytes_mean": 224506.4,
+          "prov_block_bytes_mean": 73330.8,
+          "blocks_reused_mean": 1.37,
+          "transitions_skipped_mean": 87.68,
+          "ingest_ms_per_event": 1.116,
+          "fallback_count": 0,
+          "oracle_spot_checks": 3,
+          "oracle_mismatches": 0,
+          "budget_violations": 0
+        },
+        "suffix_replay__json_v1": {
+          "n_requests": 100,
+          "p50_ms": 43.815,
+          "p95_ms": 69.487,
+          "mean_ms": 44.682,
+          "committed_repair_bytes_mean": 151175.6,
+          "prov_block_bytes_mean": 0.0,
+          "blocks_reused_mean": 0.0,
+          "transitions_skipped_mean": 0.0,
+          "ingest_ms_per_event": 1.087,
+          "fallback_count": 0,
+          "oracle_spot_checks": 3,
+          "oracle_mismatches": 0,
+          "budget_violations": 0
+        },
+        "provenance_blocks__bin_v2": {
+          "n_requests": 100,
+          "p50_ms": 42.374,
+          "p95_ms": 64.408,
+          "mean_ms": 41.611,
+          "committed_repair_bytes_mean": 202442.2,
+          "prov_block_bytes_mean": 51266.7,
+          "blocks_reused_mean": 1.37,
+          "transitions_skipped_mean": 87.68,
+          "ingest_ms_per_event": 1.117,
+          "fallback_count": 0,
+          "oracle_spot_checks": 3,
+          "oracle_mismatches": 0,
+          "budget_violations": 0
+        }
+      },
+      "paired_bootstrap_95ci": {
+        "bin_v2_minus_json_v1_p50_ms": [
+          1.193,
+          -5.98,
+          2.166
+        ],
+        "bin_v2_minus_json_v1_p95_ms": [
+          -0.967,
+          -15.084,
+          13.173
+        ],
+        "bin_v2_minus_suffix_p50_ms": [
+          -1.441,
+          -10.245,
+          -0.187
+        ],
+        "bin_v2_minus_suffix_p95_ms": [
+          -5.079,
+          -15.336,
+          7.432
+        ]
+      }
+    },
+    "mooc_medium": {
+      "dataset": "mooc",
+      "budget_label": "medium",
+      "budget_b": 176816,
+      "arms": {
+        "provenance_blocks__json_v1": {
+          "n_requests": 100,
+          "p50_ms": 48.566,
+          "p95_ms": 82.802,
+          "mean_ms": 51.262,
+          "committed_repair_bytes_mean": 108079.8,
+          "prov_block_bytes_mean": 56738.2,
+          "blocks_reused_mean": 0.01,
+          "transitions_skipped_mean": 0.64,
+          "ingest_ms_per_event": 0.698,
+          "fallback_count": 0,
+          "oracle_spot_checks": 3,
+          "oracle_mismatches": 0,
+          "budget_violations": 0
+        },
+        "suffix_replay__json_v1": {
+          "n_requests": 100,
+          "p50_ms": 39.096,
+          "p95_ms": 68.618,
+          "mean_ms": 41.556,
+          "committed_repair_bytes_mean": 67245.5,
+          "prov_block_bytes_mean": 0.0,
+          "blocks_reused_mean": 0.0,
+          "transitions_skipped_mean": 0.0,
+          "ingest_ms_per_event": 0.79,
+          "fallback_count": 0,
+          "oracle_spot_checks": 3,
+          "oracle_mismatches": 0,
+          "budget_violations": 0
+        },
+        "provenance_blocks__bin_v2": {
+          "n_requests": 100,
+          "p50_ms": 48.279,
+          "p95_ms": 88.933,
+          "mean_ms": 53.452,
+          "committed_repair_bytes_mean": 99506.8,
+          "prov_block_bytes_mean": 40213.3,
+          "blocks_reused_mean": 0.01,
+          "transitions_skipped_mean": 0.64,
+          "ingest_ms_per_event": 0.782,
+          "fallback_count": 0,
+          "oracle_spot_checks": 3,
+          "oracle_mismatches": 0,
+          "budget_violations": 0
+        }
+      },
+      "paired_bootstrap_95ci": {
+        "bin_v2_minus_json_v1_p50_ms": [
+          -0.287,
+          -5.4,
+          1.935
+        ],
+        "bin_v2_minus_json_v1_p95_ms": [
+          6.132,
+          -5.36,
+          27.147
+        ],
+        "bin_v2_minus_suffix_p50_ms": [
+          9.183,
+          8.646,
+          15.317
+        ],
+        "bin_v2_minus_suffix_p95_ms": [
+          20.316,
+          10.762,
+          40.777
+        ]
+      }
+    }
+  },
+  "step5_mooc_trace_admission": {
+    "frozen_rule": {
+      "K_zero_reuse_streak": 2,
+      "P_probe_interval": 16
+    },
+    "arms": {
+      "suffix_replay": {
+        "n_sequential_deletes": 60,
+        "p50_ms": 63.577,
+        "p95_ms": 69.417,
+        "mean_ms": 63.74,
+        "total_ms": 3824.38,
+        "traced_calls": 0,
+        "paused_suffix_calls": 60,
+        "total_blocks_reused": 0,
+        "final_oracle_exact_match": true
+      },
+      "always_trace_bin_v2": {
+        "n_sequential_deletes": 60,
+        "p50_ms": 46.524,
+        "p95_ms": 79.123,
+        "mean_ms": 49.139,
+        "total_ms": 2948.36,
+        "traced_calls": 60,
+        "paused_suffix_calls": 0,
+        "total_blocks_reused": 172,
+        "final_oracle_exact_match": true
+      },
+      "adaptive_trace_bin_v2": {
+        "n_sequential_deletes": 60,
+        "p50_ms": 63.994,
+        "p95_ms": 82.061,
+        "mean_ms": 65.469,
+        "total_ms": 3928.13,
+        "traced_calls": 5,
+        "paused_suffix_calls": 55,
+        "total_blocks_reused": 0,
+        "final_oracle_exact_match": true
+      }
+    }
+  }
+}

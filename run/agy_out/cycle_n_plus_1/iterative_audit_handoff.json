@@ -1,0 +1,357 @@
+{
+  "cycle": "DP iterative audit, five-round cap",
+  "baseline": {
+    "head": "6478856",
+    "tree": "dirty",
+    "passed": 110,
+    "seconds": 100.05
+  },
+  "command": "PYTHONPATH=src:. PYTHONDONTWRITEBYTECODE=1 /opt/homebrew/Caskroom/miniforge/base/bin/python3.12 -m pytest -p no:cacheprovider -q",
+  "review_passes": [
+    "read-only blind subagent without prior findings",
+    "read-only evidence subagent with negative controls",
+    "read-only critic with distinct boundary schedules"
+  ],
+  "rounds": [
+    {
+      "n": 1,
+      "focus": "Legacy journal, global generation, writer locking, post-commit installation, CAS retry identity",
+      "red": 7,
+      "focused_passed": 8,
+      "passed": 118,
+      "seconds": 97.31
+    },
+    {
+      "n": 2,
+      "focus": "Uncertain commit, ordered recovery, pin accounting, wrong model, typed neighborhoods, prefix-only head",
+      "passed": 128,
+      "seconds": 96.72
+    },
+    {
+      "n": 3,
+      "focus": "CAS rollover and evicted fragments, exact B threshold, real crash boundaries, evidence validators",
+      "focused_passed": 54,
+      "passed": 147,
+      "seconds": 97.72
+    },
+    {
+      "n": 4,
+      "focus": "Malformed input, GC interruption, recovery interruption, pre-query taint, bipartite roles",
+      "focused_passed": 60,
+      "passed": 157,
+      "seconds": 96.52
+    },
+    {
+      "n": 5,
+      "focus": "Future anchor, empty seed type, interruption during BEGIN, complete CL-39 matrix",
+      "focused_passed": 50,
+      "passed": 160,
+      "seconds": 105.87
+    }
+  ],
+  "score_order": [
+    "patch_specificity",
+    "falsifiability",
+    "confounding_resistance",
+    "handoff_continuity"
+  ],
+  "findings": [
+    {
+      "id": "journal",
+      "priority": "P0",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "Contiguous legacy cache restored erased influence on next delete",
+      "fix": "Atomic versioned invalidation of legacy journals and row identity checks",
+      "gate": "Legacy two-delete oracle, reopen, and process killed before migration commit"
+    },
+    {
+      "id": "publication",
+      "priority": "P0",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "Same-epoch append mislabeled stale score; install and recovery could publish stale state; separate locks disagreed on head",
+      "fix": "Validate head and epoch, share writer lock, fail closed and order recovery publication while keeping pins",
+      "gate": "Deterministic interleavings, install fault in all three mutations and recovery gate race"
+    },
+    {
+      "id": "model",
+      "priority": "P0",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        5,
+        4
+      ],
+      "red": "CLI reopened an A-initialized store using a different model B of the same dimensions",
+      "fix": "Check the actual kernel model ID and dimensions before serving",
+      "gate": "CLI rejects mismatched frozen kernel then opens with original"
+    },
+    {
+      "id": "neighbors",
+      "priority": "P0",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "Public list mutation changed score at same version; typed proxy omitted type; k=0 returned a neighbor",
+      "fix": "Isolate mutable return list, retain typed reads and tokens, match SQL empty top-k behavior",
+      "gate": "Typed scorer, view mutation, seed/reopen parity"
+    },
+    {
+      "id": "future-anchor",
+      "priority": "P0",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "At B=544 a future anchor skipped an admitted append after head eviction; score changed 0.36179636 to 0.54994128 at same head",
+      "fix": "Reject anchor ahead of head during initialization and recovery",
+      "gate": "Both invalid initializer and persisted invalid state fail before serving"
+    },
+    {
+      "id": "cas",
+      "priority": "P1",
+      "tag": "Unification",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "Overlapping same-ID CAS misclassified winner; legal append at B=672 evicted a cached fragment and aborted sparse CAS",
+      "fix": "Recheck receipt and live subset, lease the anchor cut and discard cached reuse IDs when head changes",
+      "gate": "Nested and interrupted CAS, all five policies, forced absent head and fresh oracle reopen"
+    },
+    {
+      "id": "transaction-interruption",
+      "priority": "P1",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "Interrupt at BEGIN, receipt staging or GC left open transaction; post-real-COMMIT exception left stale success possible",
+      "fix": "Guard transaction acquisition and rollback, and require recovery after uncertain committed mutation",
+      "gate": "Real BEGIN/COMMIT followed by exception, precommit rollback and post-publication GC retry"
+    },
+    {
+      "id": "input-domain",
+      "priority": "P1",
+      "tag": "Correctness",
+      "score": [
+        5,
+        5,
+        4,
+        4
+      ],
+      "red": "Invalid node and infinite timestamp committed; prefix-only head assigned first append to zero",
+      "fix": "Validate input domain, start post-deployment positions at one and normalize empty edge type",
+      "gate": "Both facades reject invalid writes without state change and prefix append is erasable"
+    },
+    {
+      "id": "evidence",
+      "tag": "Eval-Rigor",
+      "score": [
+        5,
+        5,
+        5,
+        5
+      ],
+      "red": "Oracle and auditors passed incomplete outputs, NaN, wrong head/type or paired config, and omitted CL-38 denominator",
+      "fix": "Strict verifier, planned matrix, emitted version checking and live/reopened CL-39 replay",
+      "gate": "Mutated-input negative controls, 25 Table 1 smoke rows and 60 CL-39 policy-target cells"
+    },
+    {
+      "id": "causal",
+      "tag": "Eval-Rigor",
+      "score": [
+        5,
+        5,
+        5,
+        4
+      ],
+      "red": "Future events influenced earlier taint and AP counterfactuals redrew all-node negatives",
+      "fix": "Stop taint at query cut, reuse destination-only collision-free panel, score pre-event and preserve PyG role partitions",
+      "gate": "Future-bridge and overlapping raw-role fixture plus same-time negative sampling tests"
+    }
+  ],
+  "ruled_out_in_tested_scope": [
+    "CAS aging out during catch-up does not cause stale recovery when rollover honors its leased limit.",
+    "At the exact minimum and one byte above, CAS can evict receipts and retain tombstones within B. At one byte below it rolls back.",
+    "A known deferred-constraint COMMIT rollback leaves an already-valid view usable.",
+    "No oracle mismatch was found in 30 seeded short operation schedules."
+  ],
+  "verified": {
+    "final": {
+      "passed": 160,
+      "failed": 0,
+      "seconds": 105.87
+    },
+    "focused": {
+      "passed": 50,
+      "failed": 0
+    },
+    "seeded": {
+      "schedules": 30,
+      "seeds": [
+        5,
+        31,
+        77
+      ],
+      "mutations": 1350,
+      "oracle_checked_heads": 900,
+      "mismatches": 0
+    },
+    "cl04": {
+      "attempted": 8,
+      "completed": 8,
+      "oracle_checked": 8,
+      "rc_neg9": 8,
+      "old": 4,
+      "new": 4
+    },
+    "interrupted_migration": {
+      "attempted": 1,
+      "completed": 1,
+      "oracle_checked": 1,
+      "rc": -9
+    },
+    "b672_fragment_recheck": {
+      "policies": 5,
+      "oracle_checked": 5,
+      "repair_bytes": {
+        "sparse_and_periodic": 596,
+        "dense": 611
+      }
+    },
+    "table1_smoke": {
+      "attempted": 25,
+      "completed": 25,
+      "oracle_checked": 25
+    },
+    "cl39_smoke": {
+      "attempted": 60,
+      "completed": 60,
+      "oracle_checked": 60,
+      "checks_per_cell": [
+        "live",
+        "reopened"
+      ]
+    },
+    "archive": {
+      "checksums_passed": 12,
+      "table1_rows_with_historical_consistency_check": 3000
+    },
+    "historical_event_id_reuse": {
+      "case": "Reused event ID received a new position; replaying the old request returned its old receipt and left the second event alive. A new request deleted the second position, and both tombstones survived reopening."
+    }
+  },
+  "modified_files": [
+    "src/erasure/concurrency.py",
+    "src/erasure/events.py",
+    "src/erasure/journal.py",
+    "src/erasure/replay.py",
+    "src/erasure/service.py",
+    "src/erasure/store.py",
+    "src/erasure/tgn.py",
+    "src/erasure/tgn_attn.py",
+    "src/erasure/types.py",
+    "experiments/agy_c1_async_commit.py",
+    "experiments/agy_phase10_proper_tgn.py",
+    "experiments/agy_phase11_gate3_storage.py",
+    "experiments/agy_phase11_gate3_unified.py",
+    "experiments/agy_phase11_ml_gate1.py",
+    "experiments/audit_fairness.py",
+    "experiments/benchmark.py",
+    "experiments/causal_taint.py",
+    "tests/test_iterative_audit.py",
+    "tests/test_iterative_audit_evidence.py",
+    "docs/manuscript.md"
+  ],
+  "unverified": [
+    "[UNVERIFIED] Full revised Table 1 and CL-39, and corrected learned causal-taint effect sizes.",
+    "[UNVERIFIED] Interruption inside SQLite COMMIT. The fresh and integrated CL-04/CL-44 results verify operation boundaries.",
+    "[UNVERIFIED] The 12k and 50k+ trained-kernel streaming gates. The integrated 50k dataset audit establishes input availability.",
+    "[UNVERIFIED] Multiple concurrent service owners and global event-ID uniqueness are outside the existing single-owner and position-tombstone contract."
+  ],
+  "next_falsifiable_check": {
+    "fixture": "Full CL-39, H=240, five durable policies, both local datasets, CI=40 and rollover=40.",
+    "pass": "Exactly 2400 policy-target cells, live and reopened oracle states equal and repair bytes <= B.",
+    "fail": "Any missing cell, ineligible admission, oracle mismatch or budget overflow."
+  },
+  "integrated_checkout": {
+    "head": "49e8054",
+    "note": "Checkout advanced during the workspace reconnect. These artifacts were generated separately and checked here. The 160-test result above is for the five audit batches before integration.",
+    "source_files": [
+      "run/agy_out/cycles_n10/cycles_summary.json",
+      "run/agy_out/cycles_n10/n10_eval.json",
+      "run/agy_out/reruns/pending_resolved/cl04_unified_async_sigkill.json",
+      "run/agy_out/reruns/pending_resolved/real_sigkill_tgna.json",
+      "run/agy_out/reruns/pending_resolved/cl38_unified_concurrent_tgna.json"
+    ],
+    "artifact_evidence": {
+      "recorded_full_pytest_passed": 169,
+      "cl04": {
+        "trials": 20,
+        "outcomes": {
+          "old_valid": 10,
+          "new_valid": 10
+        }
+      },
+      "cl44": {
+        "trials": 16,
+        "fault_points": {
+          "delete": [
+            "after_sql_staged",
+            "after_commit_before_install"
+          ],
+          "append": [
+            "after_append_sql_staged",
+            "after_append_commit_before_install"
+          ]
+        },
+        "passed": true
+      },
+      "cl38": {
+        "attempted": 19200,
+        "completed": 19200,
+        "oracle_checked": 19200,
+        "oracle_checked_epoch0": 10376,
+        "oracle_checked_epoch1": 8824,
+        "reported_stale": 0
+      },
+      "cl37_multiseed": {
+        "mooc_endpoint_stale": 80,
+        "mooc_endpoint_approved": 612,
+        "wikipedia_endpoint_stale": 0,
+        "wikipedia_endpoint_approved": 1680,
+        "extended_stale": 0
+      }
+    },
+    "fresh_pytest": {
+      "passed": 169,
+      "failed": 0,
+      "seconds": 96.41
+    }
+  }
+}

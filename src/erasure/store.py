@@ -30,12 +30,14 @@ from erasure.types import (
     JOURNAL_ROW_FIXED_BYTES,
     MANIFEST_ENTRY_FIXED_BYTES,
     MANIFEST_ROW_FIXED_BYTES,
+    MANIFEST_WRITER_ID_ROW_BYTES,
     NeighborEntry,
     NodeState,
     Receipt,
     RecoveryError,
     SERVICE_STATE_FIXED_BYTES,
     ServiceConfig,
+    WRITER_ID_ROW_BYTES,
     fingerprint_targets,
     receipt_logical_bytes,
 )
@@ -65,6 +67,9 @@ class BudgetBreakdown:
     db_file_bytes: int
     wal_file_bytes: int
     shm_file_bytes: int
+    prov_block_bytes: int = 0
+    num_prov_blocks: int = 0
+    writer_id_bytes: int = 0
 
     @property
     def within_budget(self) -> bool:
@@ -80,6 +85,9 @@ class BudgetBreakdown:
             "receipt_bytes": self.receipt_bytes,
             "journal_bytes": self.journal_bytes,
             "journal_index_bytes": self.journal_index_bytes,
+            "prov_block_bytes": self.prov_block_bytes,
+            "num_prov_blocks": self.num_prov_blocks,
+            "writer_id_bytes": self.writer_id_bytes,
             "common_event_bytes": self.common_event_bytes,
             "common_incidence_bytes": self.common_incidence_bytes,
             "num_unique_fragments": self.num_unique_fragments,
@@ -272,6 +280,38 @@ CREATE TABLE IF NOT EXISTS model_blobs (
     model_id TEXT PRIMARY KEY,
     weights_bytes BLOB NOT NULL,
     config_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prov_blocks (
+    block_id INTEGER PRIMARY KEY,
+    span_lo INTEGER NOT NULL,
+    span_hi INTEGER NOT NULL,
+    epoch INTEGER NOT NULL,
+    complete INTEGER NOT NULL,
+    checksum TEXT NOT NULL,
+    record_blob BLOB NOT NULL,
+    byte_length INTEGER NOT NULL,
+    created_epoch INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prov_writer_ids (
+    node_id INTEGER PRIMARY KEY,
+    writer_pos INTEGER NOT NULL,
+    writer_slot INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prov_anchor_writer_ids (
+    node_id INTEGER PRIMARY KEY,
+    writer_pos INTEGER NOT NULL,
+    writer_slot INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prov_manifest_writer_ids (
+    manifest_id INTEGER NOT NULL REFERENCES manifests(manifest_id) ON DELETE CASCADE,
+    node_id INTEGER NOT NULL,
+    writer_pos INTEGER NOT NULL,
+    writer_slot INTEGER NOT NULL,
+    PRIMARY KEY (manifest_id, node_id)
 );
 """
 
@@ -1272,6 +1312,16 @@ class SQLiteStore:
             "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM journal_entries"
         ).fetchone()
         ji_row = self.conn.execute("SELECT COUNT(*) AS c FROM journal_index").fetchone()
+        pb_row = self.conn.execute(
+            "SELECT COUNT(*) AS c, COALESCE(SUM(byte_length), 0) AS s FROM prov_blocks"
+        ).fetchone()
+        wid_row = self.conn.execute("SELECT COUNT(*) AS c FROM prov_writer_ids").fetchone()
+        awid_row = self.conn.execute("SELECT COUNT(*) AS c FROM prov_anchor_writer_ids").fetchone()
+        mwid_row = self.conn.execute("SELECT COUNT(*) AS c FROM prov_manifest_writer_ids").fetchone()
+        writer_id_b = (
+            (int(wid_row["c"]) + int(awid_row["c"])) * WRITER_ID_ROW_BYTES
+            + int(mwid_row["c"]) * MANIFEST_WRITER_ID_ROW_BYTES
+        )
         if include_common_bytes:
             ev_row = self.conn.execute(
                 "SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(feature_blob) + LENGTH(event_id) + 40), 0) AS s FROM events"
@@ -1288,6 +1338,8 @@ class SQLiteStore:
         receipt_b = int(rec_row["s"])
         journal_b = int(j_row["s"])
         journal_idx_b = int(ji_row["c"]) * JOURNAL_INDEX_ENTRY_BYTES
+        prov_block_b = int(pb_row["s"])
+        num_prov_blocks = int(pb_row["c"])
 
         total_repair = (
             SERVICE_STATE_FIXED_BYTES
@@ -1296,6 +1348,8 @@ class SQLiteStore:
             + receipt_b
             + journal_b
             + journal_idx_b
+            + prov_block_b
+            + writer_id_b
         )
         db_b, wal_b, shm_b = self.physical_file_sizes()
         return BudgetBreakdown(
@@ -1316,6 +1370,9 @@ class SQLiteStore:
             db_file_bytes=db_b,
             wal_file_bytes=wal_b,
             shm_file_bytes=shm_b,
+            prov_block_bytes=prov_block_b,
+            num_prov_blocks=num_prov_blocks,
+            writer_id_bytes=writer_id_b,
         )
 
     def _select_checkpoint_to_evict(
@@ -1629,6 +1686,198 @@ class SQLiteStore:
         except Exception:
             self.rollback()
             raise
+
+    # ------------------------------------------------------------------
+    # Provenance blocks & stable writer IDs (Stage 3 additive migration)
+    # ------------------------------------------------------------------
+
+    def save_writer_ids(
+        self,
+        writer_ids: list[tuple[int, int]],
+        *,
+        table: str = "prov_writer_ids",
+    ) -> None:
+        if table not in ("prov_writer_ids", "prov_anchor_writer_ids"):
+            raise ValueError(f"Invalid writer_id table: {table}")
+        self.conn.execute(f"DELETE FROM {table}")
+        self.conn.executemany(
+            f"INSERT INTO {table} (node_id, writer_pos, writer_slot) VALUES (?, ?, ?)",
+            [(nid, int(wid[0]), int(wid[1])) for nid, wid in enumerate(writer_ids)],
+        )
+
+    def load_writer_ids(
+        self,
+        num_nodes: int,
+        *,
+        table: str = "prov_writer_ids",
+    ) -> list[tuple[int, int]] | None:
+        if table not in ("prov_writer_ids", "prov_anchor_writer_ids"):
+            raise ValueError(f"Invalid writer_id table: {table}")
+        rows = self.conn.execute(
+            f"SELECT node_id, writer_pos, writer_slot FROM {table} ORDER BY node_id ASC"
+        ).fetchall()
+        if len(rows) != num_nodes:
+            return None
+        return [(int(r["writer_pos"]), int(r["writer_slot"])) for r in rows]
+
+    def save_manifest_writer_ids(self, manifest_id: int, writer_ids: list[tuple[int, int]]) -> None:
+        self.conn.execute("DELETE FROM prov_manifest_writer_ids WHERE manifest_id = ?", (int(manifest_id),))
+        self.conn.executemany(
+            "INSERT INTO prov_manifest_writer_ids (manifest_id, node_id, writer_pos, writer_slot) VALUES (?, ?, ?, ?)",
+            [(int(manifest_id), nid, int(wid[0]), int(wid[1])) for nid, wid in enumerate(writer_ids)],
+        )
+
+    def load_manifest_writer_ids(self, manifest_id: int, num_nodes: int) -> list[tuple[int, int]] | None:
+        rows = self.conn.execute(
+            "SELECT node_id, writer_pos, writer_slot FROM prov_manifest_writer_ids WHERE manifest_id = ? ORDER BY node_id ASC",
+            (int(manifest_id),),
+        ).fetchall()
+        if len(rows) != num_nodes:
+            return None
+        return [(int(r["writer_pos"]), int(r["writer_slot"])) for r in rows]
+
+    def upsert_prov_block(self, rec: Any, current_epoch: int, *, codec: str = "json_v1") -> int:
+        from erasure.provenance_blocks import PROV_BLOCK_ROW_FIXED_BYTES
+
+        blob, digest = rec.encode(codec=codec)
+        byte_len = PROV_BLOCK_ROW_FIXED_BYTES + len(blob)
+        self.conn.execute(
+            """
+            INSERT OR REPLACE INTO prov_blocks (
+                block_id, span_lo, span_hi, epoch, complete, checksum, record_blob, byte_length, created_epoch
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                int(rec.block_id),
+                int(rec.span_lo),
+                int(rec.span_hi),
+                int(rec.epoch),
+                1 if rec.complete else 0,
+                digest,
+                blob,
+                int(byte_len),
+                int(current_epoch),
+            ),
+        )
+        return byte_len
+
+    def load_prov_blocks(self) -> dict[int, Any]:
+        from erasure.provenance_blocks import BlockRecord
+
+        rows = self.conn.execute(
+            "SELECT block_id, checksum, record_blob FROM prov_blocks ORDER BY block_id ASC"
+        ).fetchall()
+        out: dict[int, BlockRecord | None] = {}
+        for r in rows:
+            bid = int(r["block_id"])
+            out[bid] = BlockRecord.decode(bytes(r["record_blob"]), expected_checksum=str(r["checksum"]))
+        return out
+
+    def delete_prov_blocks(self, block_ids: list[int]) -> None:
+        if not block_ids:
+            return
+        self.conn.executemany(
+            "DELETE FROM prov_blocks WHERE block_id = ?",
+            [(int(bid),) for bid in block_ids],
+        )
+
+    def prune_prov_blocks_below_cut(self, anchor_cut: int) -> int:
+        cur = self.conn.execute("DELETE FROM prov_blocks WHERE span_lo <= ?", (int(anchor_cut),))
+        return int(cur.rowcount or 0)
+
+    def prov_block_bytes(self) -> int:
+        row = self.conn.execute("SELECT COALESCE(SUM(byte_length), 0) AS s FROM prov_blocks").fetchone()
+        return int(row["s"]) if row is not None else 0
+
+    def evict_oldest_prov_blocks_to_cap(self, max_bytes: int) -> int:
+        evicted = 0
+        while self.prov_block_bytes() > max_bytes:
+            row = self.conn.execute(
+                "SELECT block_id FROM prov_blocks ORDER BY span_lo ASC, block_id ASC LIMIT 1"
+            ).fetchone()
+            if row is None:
+                break
+            self.conn.execute("DELETE FROM prov_blocks WHERE block_id = ?", (int(row["block_id"]),))
+            evicted += 1
+        return evicted
+
+    def enforce_prov_budget(
+        self,
+        *,
+        budget_b: int,
+        anchor_manifest_id: int,
+        protect_head_id: int | None,
+        current_epoch: int,
+        provenance_budget_frac: float = 0.5,
+    ) -> tuple[bool, int]:
+        """Enforce hard budget B with deterministic optional split between prov_blocks and checkpoints.
+
+        Mandatory state = service_state + anchor manifest + unique fragments of anchor + receipts.
+        Optional capacity = max(0, budget_b - mandatory_bytes).
+        prov_cap = int(optional_cap * provenance_budget_frac).
+        Eviction order:
+          1. GC orphan fragments and expired receipts.
+          2. Cap prov_blocks to prov_cap (oldest block first, block_id tie-break).
+          3. Evict optional intermediate checkpoints FIFO until total <= budget_b.
+          4. Evict remaining optional prov_blocks oldest-first until total <= budget_b.
+        """
+        evicted = 0
+        self.gc_orphan_fragments()
+        evicted += self.prune_expired_receipts(current_epoch)
+
+        # Estimate mandatory bytes: service_state + anchor manifest/fragments + receipts + mandatory writer_ids
+        rec_row = self.conn.execute("SELECT COALESCE(SUM(byte_length), 0) AS s FROM deletion_receipts").fetchone()
+        man_a = self.conn.execute("SELECT COALESCE(byte_length, 0) AS s FROM manifests WHERE manifest_id = ?", (anchor_manifest_id,)).fetchone()
+        frag_a = self.conn.execute(
+            """
+            SELECT COALESCE(SUM(f.byte_length), 0) AS s
+            FROM fragments f
+            WHERE f.fragment_id IN (SELECT fragment_id FROM manifest_fragments WHERE manifest_id = ?)
+            """,
+            (anchor_manifest_id,),
+        ).fetchone()
+        wid_row = self.conn.execute("SELECT COUNT(*) AS c FROM prov_writer_ids").fetchone()
+        awid_row = self.conn.execute("SELECT COUNT(*) AS c FROM prov_anchor_writer_ids").fetchone()
+        amwid_row = self.conn.execute(
+            "SELECT COUNT(*) AS c FROM prov_manifest_writer_ids WHERE manifest_id = ?",
+            (anchor_manifest_id,),
+        ).fetchone()
+        mandatory_wid_b = (
+            (int(wid_row["c"]) + int(awid_row["c"])) * WRITER_ID_ROW_BYTES
+            + int(amwid_row["c"]) * MANIFEST_WRITER_ID_ROW_BYTES
+        )
+        mandatory_b = (
+            SERVICE_STATE_FIXED_BYTES
+            + int(rec_row["s"])
+            + int(man_a["s"])
+            + int(frag_a["s"])
+            + mandatory_wid_b
+        )
+        optional_cap = max(0, int(budget_b) - mandatory_b)
+        prov_cap = int(optional_cap * float(provenance_budget_frac))
+        evicted += self.evict_oldest_prov_blocks_to_cap(prov_cap)
+
+        within, ev_c = self.enforce_budget(
+            budget_b=budget_b,
+            anchor_manifest_id=anchor_manifest_id,
+            protect_head_id=protect_head_id,
+            current_epoch=current_epoch,
+            eviction_strategy="fifo",
+        )
+        evicted += ev_c
+        if within:
+            return True, evicted
+
+        # Still over budget: evict remaining optional prov_blocks down to 0
+        while self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes > budget_b:
+            row = self.conn.execute(
+                "SELECT block_id FROM prov_blocks ORDER BY span_lo ASC, block_id ASC LIMIT 1"
+            ).fetchone()
+            if row is None:
+                break
+            self.conn.execute("DELETE FROM prov_blocks WHERE block_id = ?", (int(row["block_id"]),))
+            evicted += 1
+        return self.measure_budget(budget_b, include_common_bytes=False).total_repair_bytes <= budget_b, evicted
 
 
 # Re-export helper for tests

@@ -264,7 +264,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_demo.add_argument(
         "--policy",
         default="sparse_selective",
-        choices=["periodic_replay", "sparse_selective", "sparse_selective_value", "sparse_replay", "dense_journal"],
+        choices=[
+            "periodic_replay",
+            "sparse_selective",
+            "sparse_selective_value",
+            "sparse_replay",
+            "dense_journal",
+            "suffix_replay",
+            "provenance_blocks",
+            "provenance_blocks_noreuse",
+        ],
     )
     p_demo.add_argument("--json", action="store_true")
     p_demo.set_defaults(func=cmd_demo)
@@ -291,7 +300,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument(
         "--policy",
         default="sparse_selective",
-        choices=["periodic_replay", "sparse_selective", "sparse_selective_value", "sparse_replay", "dense_journal"],
+        choices=[
+            "periodic_replay",
+            "sparse_selective",
+            "sparse_selective_value",
+            "sparse_replay",
+            "dense_journal",
+            "suffix_replay",
+            "provenance_blocks",
+            "provenance_blocks_noreuse",
+        ],
     )
     p_init.add_argument("--num-nodes", type=int, default=6)
     p_init.add_argument("--horizon", type=int, default=100)

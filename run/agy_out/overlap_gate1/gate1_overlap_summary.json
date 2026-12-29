@@ -1,0 +1,746 @@
+{
+  "protocol": "docs/overlap_gate1_protocol.md",
+  "elapsed_s": 52.78,
+  "counterfactual_a_fixed_view": [
+    {
+      "dataset": "wikipedia",
+      "budget_b": 419711,
+      "schedule": "ascending",
+      "mandatory_bytes": 136717,
+      "optional_cap_bytes": 282994,
+      "feasible_subsets_of_8192": 7703,
+      "mean_valid_cand_blocks_of_6": 4.13,
+      "cand_prov_block_bytes_mean": 16420.8,
+      "cand_ckpt_isolated_bytes_mean": 43118.9,
+      "opt_fixed": {
+        "saved": 13696,
+        "overlap": 0,
+        "bytes": 140533,
+        "items": [
+          "ckpt:192",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "best_ckpt_only": {
+        "saved": 11264,
+        "bytes": 282392,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "ckpt:512",
+          "ckpt:576"
+        ]
+      },
+      "best_prov_only": {
+        "saved": 7936,
+        "bytes": 98525,
+        "items": [
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "standalone_greedy": {
+        "saved": 12736,
+        "overlap": 4928,
+        "bytes": 282857,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7"
+        ]
+      },
+      "marginal_greedy": {
+        "saved": 13696,
+        "overlap": 2816,
+        "bytes": 182541,
+        "items": [
+          "ckpt:192",
+          "ckpt:320",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "opt_headroom_over_best_fixed_pct": 21.59,
+      "marg_vs_standalone_delta_trans": 960
+    },
+    {
+      "dataset": "wikipedia",
+      "budget_b": 419711,
+      "schedule": "randomized",
+      "mandatory_bytes": 136717,
+      "optional_cap_bytes": 282994,
+      "feasible_subsets_of_8192": 7703,
+      "mean_valid_cand_blocks_of_6": 4.13,
+      "cand_prov_block_bytes_mean": 16420.8,
+      "cand_ckpt_isolated_bytes_mean": 43118.9,
+      "opt_fixed": {
+        "saved": 13696,
+        "overlap": 0,
+        "bytes": 140533,
+        "items": [
+          "ckpt:192",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "best_ckpt_only": {
+        "saved": 11264,
+        "bytes": 282392,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "ckpt:512",
+          "ckpt:576"
+        ]
+      },
+      "best_prov_only": {
+        "saved": 7936,
+        "bytes": 98525,
+        "items": [
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "standalone_greedy": {
+        "saved": 12736,
+        "overlap": 4928,
+        "bytes": 282857,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7"
+        ]
+      },
+      "marginal_greedy": {
+        "saved": 13696,
+        "overlap": 2816,
+        "bytes": 182541,
+        "items": [
+          "ckpt:192",
+          "ckpt:320",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "opt_headroom_over_best_fixed_pct": 21.59,
+      "marg_vs_standalone_delta_trans": 960
+    },
+    {
+      "dataset": "wikipedia",
+      "budget_b": 280992,
+      "schedule": "ascending",
+      "mandatory_bytes": 136717,
+      "optional_cap_bytes": 144275,
+      "feasible_subsets_of_8192": 1591,
+      "mean_valid_cand_blocks_of_6": 4.13,
+      "cand_prov_block_bytes_mean": 16420.8,
+      "cand_ckpt_isolated_bytes_mean": 43118.9,
+      "opt_fixed": {
+        "saved": 13696,
+        "overlap": 0,
+        "bytes": 140533,
+        "items": [
+          "ckpt:192",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "best_ckpt_only": {
+        "saved": 10112,
+        "bytes": 127320,
+        "items": [
+          "ckpt:192",
+          "ckpt:320",
+          "ckpt:448"
+        ]
+      },
+      "best_prov_only": {
+        "saved": 7936,
+        "bytes": 98525,
+        "items": [
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "standalone_greedy": {
+        "saved": 9152,
+        "overlap": 1664,
+        "bytes": 137743,
+        "items": [
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "prov:3"
+        ]
+      },
+      "marginal_greedy": {
+        "saved": 12160,
+        "overlap": 2816,
+        "bytes": 143125,
+        "items": [
+          "ckpt:320",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "opt_headroom_over_best_fixed_pct": 35.44,
+      "marg_vs_standalone_delta_trans": 3008
+    },
+    {
+      "dataset": "mooc",
+      "budget_b": 176816,
+      "schedule": "ascending",
+      "mandatory_bytes": 53317,
+      "optional_cap_bytes": 123499,
+      "feasible_subsets_of_8192": 6873,
+      "mean_valid_cand_blocks_of_6": 2.97,
+      "cand_prov_block_bytes_mean": 12890.2,
+      "cand_ckpt_isolated_bytes_mean": 17510.9,
+      "opt_fixed": {
+        "saved": 11456,
+        "overlap": 0,
+        "bytes": 93741,
+        "items": [
+          "ckpt:192",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "best_ckpt_only": {
+        "saved": 11264,
+        "bytes": 117392,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "ckpt:512",
+          "ckpt:576"
+        ]
+      },
+      "best_prov_only": {
+        "saved": 5696,
+        "bytes": 77341,
+        "items": [
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "standalone_greedy": {
+        "saved": 11136,
+        "overlap": 1664,
+        "bytes": 113885,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "ckpt:512",
+          "prov:3"
+        ]
+      },
+      "marginal_greedy": {
+        "saved": 11456,
+        "overlap": 2944,
+        "bytes": 116089,
+        "items": [
+          "ckpt:192",
+          "ckpt:320",
+          "ckpt:448",
+          "prov:3",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "opt_headroom_over_best_fixed_pct": 1.7,
+      "marg_vs_standalone_delta_trans": 320
+    },
+    {
+      "dataset": "mooc",
+      "budget_b": 176816,
+      "schedule": "randomized",
+      "mandatory_bytes": 53317,
+      "optional_cap_bytes": 123499,
+      "feasible_subsets_of_8192": 6873,
+      "mean_valid_cand_blocks_of_6": 2.97,
+      "cand_prov_block_bytes_mean": 12890.2,
+      "cand_ckpt_isolated_bytes_mean": 17510.9,
+      "opt_fixed": {
+        "saved": 11456,
+        "overlap": 0,
+        "bytes": 93741,
+        "items": [
+          "ckpt:192",
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "best_ckpt_only": {
+        "saved": 11264,
+        "bytes": 117392,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "ckpt:512",
+          "ckpt:576"
+        ]
+      },
+      "best_prov_only": {
+        "saved": 5696,
+        "bytes": 77341,
+        "items": [
+          "prov:3",
+          "prov:4",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "standalone_greedy": {
+        "saved": 11136,
+        "overlap": 1664,
+        "bytes": 113885,
+        "items": [
+          "ckpt:192",
+          "ckpt:256",
+          "ckpt:320",
+          "ckpt:384",
+          "ckpt:448",
+          "ckpt:512",
+          "prov:3"
+        ]
+      },
+      "marginal_greedy": {
+        "saved": 11456,
+        "overlap": 2944,
+        "bytes": 116089,
+        "items": [
+          "ckpt:192",
+          "ckpt:320",
+          "ckpt:448",
+          "prov:3",
+          "prov:5",
+          "prov:6",
+          "prov:7",
+          "prov:8"
+        ]
+      },
+      "opt_headroom_over_best_fixed_pct": 1.7,
+      "marg_vs_standalone_delta_trans": 320
+    }
+  ],
+  "counterfactual_b_live_cumulative": [
+    {
+      "dataset": "wikipedia",
+      "budget_b": 419711,
+      "schedule": "ascending",
+      "arms": {
+        "S1": {
+          "total_ms": 1449.2,
+          "p95_ms": 77.7,
+          "mean_start_cut": 375.5,
+          "total_exec": 6653,
+          "total_skip": 0,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 94,
+          "total_rn_ev": 0,
+          "sum_val_ms": 0.0,
+          "sum_trans_or_trace_ms": 921.64,
+          "sum_patch_build_ms": 0.0,
+          "sum_renewal_io_ms": 92.39,
+          "sum_ckpt_io_ms": 148.62,
+          "sum_commit_ms": 232.56,
+          "mean_repair_bytes": 387372.0,
+          "mean_prov_bytes": 0.0,
+          "mean_wid_bytes": 208796.8
+        },
+        "P0": {
+          "total_ms": 1253.61,
+          "p95_ms": 64.99,
+          "mean_start_cut": 0.0,
+          "total_exec": 4221,
+          "total_skip": 13314,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 0,
+          "total_rn_ev": 0,
+          "sum_val_ms": 34.52,
+          "sum_trans_or_trace_ms": 653.63,
+          "sum_patch_build_ms": 34.45,
+          "sum_renewal_io_ms": 0.0,
+          "sum_ckpt_io_ms": 15.54,
+          "sum_commit_ms": 156.58,
+          "mean_repair_bytes": 280284.1,
+          "mean_prov_bytes": 141143.6,
+          "mean_wid_bytes": 73520.0
+        },
+        "P1": {
+          "total_ms": 1465.49,
+          "p95_ms": 74.02,
+          "mean_start_cut": 198.4,
+          "total_exec": 4221,
+          "total_skip": 7623,
+          "total_overlap_trans_below_cut": 548,
+          "mean_overlap_prov_bytes_below_cut": 4616.7,
+          "total_rn_kept": 69,
+          "total_rn_ev": 108,
+          "sum_val_ms": 20.84,
+          "sum_trans_or_trace_ms": 619.1,
+          "sum_patch_build_ms": 33.68,
+          "sum_renewal_io_ms": 167.11,
+          "sum_ckpt_io_ms": 205.21,
+          "sum_commit_ms": 429.17,
+          "mean_repair_bytes": 358765.0,
+          "mean_prov_bytes": 93600.5,
+          "mean_wid_bytes": 139688.0
+        }
+      }
+    },
+    {
+      "dataset": "wikipedia",
+      "budget_b": 419711,
+      "schedule": "randomized",
+      "arms": {
+        "S1": {
+          "total_ms": 1482.35,
+          "p95_ms": 105.05,
+          "mean_start_cut": 356.3,
+          "total_exec": 7018,
+          "total_skip": 0,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 94,
+          "total_rn_ev": 9,
+          "sum_val_ms": 0.0,
+          "sum_trans_or_trace_ms": 947.5,
+          "sum_patch_build_ms": 0.0,
+          "sum_renewal_io_ms": 96.3,
+          "sum_ckpt_io_ms": 149.49,
+          "sum_commit_ms": 241.93,
+          "mean_repair_bytes": 387372.0,
+          "mean_prov_bytes": 0.0,
+          "mean_wid_bytes": 208796.8
+        },
+        "P0": {
+          "total_ms": 1276.73,
+          "p95_ms": 62.23,
+          "mean_start_cut": 34.1,
+          "total_exec": 4492,
+          "total_skip": 12019,
+          "total_overlap_trans_below_cut": 512,
+          "mean_overlap_prov_bytes_below_cut": 4265.1,
+          "total_rn_kept": 0,
+          "total_rn_ev": 0,
+          "sum_val_ms": 30.99,
+          "sum_trans_or_trace_ms": 661.52,
+          "sum_patch_build_ms": 37.39,
+          "sum_renewal_io_ms": 0.0,
+          "sum_ckpt_io_ms": 15.32,
+          "sum_commit_ms": 148.58,
+          "mean_repair_bytes": 278086.8,
+          "mean_prov_bytes": 133086.0,
+          "mean_wid_bytes": 76460.8
+        },
+        "P1": {
+          "total_ms": 1805.27,
+          "p95_ms": 123.37,
+          "mean_start_cut": 198.4,
+          "total_exec": 6315,
+          "total_skip": 5375,
+          "total_overlap_trans_below_cut": 3391,
+          "mean_overlap_prov_bytes_below_cut": 28249.3,
+          "total_rn_kept": 69,
+          "total_rn_ev": 108,
+          "sum_val_ms": 15.09,
+          "sum_trans_or_trace_ms": 931.23,
+          "sum_patch_build_ms": 54.5,
+          "sum_renewal_io_ms": 168.99,
+          "sum_ckpt_io_ms": 206.21,
+          "sum_commit_ms": 428.69,
+          "mean_repair_bytes": 358070.2,
+          "mean_prov_bytes": 92905.7,
+          "mean_wid_bytes": 139688.0
+        }
+      }
+    },
+    {
+      "dataset": "wikipedia",
+      "budget_b": 280992,
+      "schedule": "ascending",
+      "arms": {
+        "S1": {
+          "total_ms": 2277.18,
+          "p95_ms": 111.95,
+          "mean_start_cut": 198.4,
+          "total_exec": 11844,
+          "total_skip": 0,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 69,
+          "total_rn_ev": 108,
+          "sum_val_ms": 0.0,
+          "sum_trans_or_trace_ms": 1587.86,
+          "sum_patch_build_ms": 0.0,
+          "sum_renewal_io_ms": 168.77,
+          "sum_ckpt_io_ms": 206.65,
+          "sum_commit_ms": 376.29,
+          "mean_repair_bytes": 265164.5,
+          "mean_prov_bytes": 0.0,
+          "mean_wid_bytes": 139688.0
+        },
+        "P0": {
+          "total_ms": 1985.46,
+          "p95_ms": 89.93,
+          "mean_start_cut": 0.0,
+          "total_exec": 8061,
+          "total_skip": 9474,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 0,
+          "total_rn_ev": 0,
+          "sum_val_ms": 29.49,
+          "sum_trans_or_trace_ms": 1296.69,
+          "sum_patch_build_ms": 76.59,
+          "sum_renewal_io_ms": 0.0,
+          "sum_ckpt_io_ms": 15.06,
+          "sum_commit_ms": 196.42,
+          "mean_repair_bytes": 249376.1,
+          "mean_prov_bytes": 110235.6,
+          "mean_wid_bytes": 73520.0
+        },
+        "P1": {
+          "total_ms": 2331.71,
+          "p95_ms": 98.39,
+          "mean_start_cut": 0.0,
+          "total_exec": 8061,
+          "total_skip": 9474,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 0,
+          "total_rn_ev": 270,
+          "sum_val_ms": 26.03,
+          "sum_trans_or_trace_ms": 1201.2,
+          "sum_patch_build_ms": 66.47,
+          "sum_renewal_io_ms": 262.88,
+          "sum_ckpt_io_ms": 278.18,
+          "sum_commit_ms": 643.71,
+          "mean_repair_bytes": 249376.1,
+          "mean_prov_bytes": 110235.6,
+          "mean_wid_bytes": 73520.0
+        }
+      }
+    },
+    {
+      "dataset": "mooc",
+      "budget_b": 176816,
+      "schedule": "ascending",
+      "arms": {
+        "S1": {
+          "total_ms": 1289.33,
+          "p95_ms": 71.09,
+          "mean_start_cut": 375.5,
+          "total_exec": 6653,
+          "total_skip": 0,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 94,
+          "total_rn_ev": 0,
+          "sum_val_ms": 0.0,
+          "sum_trans_or_trace_ms": 920.6,
+          "sum_patch_build_ms": 0.0,
+          "sum_renewal_io_ms": 34.78,
+          "sum_ckpt_io_ms": 58.06,
+          "sum_commit_ms": 98.27,
+          "mean_repair_bytes": 173055.0,
+          "mean_prov_bytes": 0.0,
+          "mean_wid_bytes": 86800.0
+        },
+        "P0": {
+          "total_ms": 2515.17,
+          "p95_ms": 112.84,
+          "mean_start_cut": 0.0,
+          "total_exec": 12221,
+          "total_skip": 5314,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 0,
+          "total_rn_ev": 0,
+          "sum_val_ms": 16.25,
+          "sum_trans_or_trace_ms": 1919.35,
+          "sum_patch_build_ms": 94.33,
+          "sum_renewal_io_ms": 0.0,
+          "sum_ckpt_io_ms": 6.7,
+          "sum_commit_ms": 117.33,
+          "mean_repair_bytes": 130684.8,
+          "mean_prov_bytes": 75021.8,
+          "mean_wid_bytes": 28000.0
+        },
+        "P1": {
+          "total_ms": 2332.78,
+          "p95_ms": 120.72,
+          "mean_start_cut": 123.7,
+          "total_exec": 10877,
+          "total_skip": 3117,
+          "total_overlap_trans_below_cut": 356,
+          "mean_overlap_prov_bytes_below_cut": 2437.5,
+          "total_rn_kept": 51,
+          "total_rn_ev": 161,
+          "sum_val_ms": 10.16,
+          "sum_trans_or_trace_ms": 1670.51,
+          "sum_patch_build_ms": 110.4,
+          "sum_renewal_io_ms": 78.58,
+          "sum_ckpt_io_ms": 90.14,
+          "sum_commit_ms": 229.85,
+          "mean_repair_bytes": 149753.0,
+          "mean_prov_bytes": 59994.0,
+          "mean_wid_bytes": 44800.0
+        }
+      }
+    },
+    {
+      "dataset": "mooc",
+      "budget_b": 176816,
+      "schedule": "randomized",
+      "arms": {
+        "S1": {
+          "total_ms": 1227.49,
+          "p95_ms": 67.35,
+          "mean_start_cut": 375.5,
+          "total_exec": 6442,
+          "total_skip": 0,
+          "total_overlap_trans_below_cut": 0,
+          "mean_overlap_prov_bytes_below_cut": 0.0,
+          "total_rn_kept": 94,
+          "total_rn_ev": 0,
+          "sum_val_ms": 0.0,
+          "sum_trans_or_trace_ms": 889.73,
+          "sum_patch_build_ms": 0.0,
+          "sum_renewal_io_ms": 34.53,
+          "sum_ckpt_io_ms": 56.68,
+          "sum_commit_ms": 98.76,
+          "mean_repair_bytes": 173055.0,
+          "mean_prov_bytes": 0.0,
+          "mean_wid_bytes": 86800.0
+        },
+        "P0": {
+          "total_ms": 2484.14,
+          "p95_ms": 118.87,
+          "mean_start_cut": 34.1,
+          "total_exec": 11638,
+          "total_skip": 4873,
+          "total_overlap_trans_below_cut": 320,
+          "mean_overlap_prov_bytes_below_cut": 2146.3,
+          "total_rn_kept": 0,
+          "total_rn_ev": 0,
+          "sum_val_ms": 13.8,
+          "sum_trans_or_trace_ms": 1861.92,
+          "sum_patch_build_ms": 160.46,
+          "sum_renewal_io_ms": 0.0,
+          "sum_ckpt_io_ms": 6.97,
+          "sum_commit_ms": 112.56,
+          "mean_repair_bytes": 129011.6,
+          "mean_prov_bytes": 71075.5,
+          "mean_wid_bytes": 29120.0
+        },
+        "P1": {
+          "total_ms": 2422.92,
+          "p95_ms": 119.67,
+          "mean_start_cut": 123.7,
+          "total_exec": 10991,
+          "total_skip": 2873,
+          "total_overlap_trans_below_cut": 1071,
+          "mean_overlap_prov_bytes_below_cut": 7224.9,
+          "total_rn_kept": 51,
+          "total_rn_ev": 161,
+          "sum_val_ms": 9.33,
+          "sum_trans_or_trace_ms": 1778.04,
+          "sum_patch_build_ms": 83.75,
+          "sum_renewal_io_ms": 80.08,
+          "sum_ckpt_io_ms": 93.09,
+          "sum_commit_ms": 237.22,
+          "mean_repair_bytes": 150516.9,
+          "mean_prov_bytes": 59664.5,
+          "mean_wid_bytes": 45360.0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+49e80540c2eb6df7c3e3c3d2ebd676d09350d492
+ M docs/manuscript.md
+ M src/erasure/cli.py
+ M src/erasure/concurrency.py
+ M src/erasure/service.py
+ M src/erasure/store.py
+ M src/erasure/types.py
+?? docs/provenance_blocks_report.md
+?? experiments/provenance_blocks_study.py
+?? run/agy_out/cycle_n_plus_1/iterative_audit_handoff.json
+?? run/agy_out/pb_opt_pass/
+?? run/agy_out/provenance_blocks/
+?? src/erasure/nbr_kernel.py
+?? src/erasure/nbr_oracle.py
+?? src/erasure/provenance_blocks.py
+?? tests/test_provenance_blocks.py
+ docs/manuscript.md         |  28 ++--
+ src/erasure/cli.py         |  22 ++-
+ src/erasure/concurrency.py |   5 +
+ src/erasure/service.py     | 377 +++++++++++++++++++++++++++++++++++++++++----
+ src/erasure/store.py       | 220 ++++++++++++++++++++++++++
+ src/erasure/types.py       |  18 +++
+ 6 files changed, 621 insertions(+), 49 deletions(-)

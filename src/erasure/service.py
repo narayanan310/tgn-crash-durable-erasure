@@ -12,6 +12,16 @@ import numpy as np
 
 from erasure.events import is_position_eligible, validate_append_event
 from erasure.journal import JournalUpdate, plan_dense_journal_repair
+from erasure.nbr_kernel import EventTrace, WriterId, event_writer_id, initial_writer_id, run_nbr_step_with_trace
+from erasure.nbr_oracle import NbrOracleState
+from erasure.provenance_blocks import (
+    BlockRepairMetrics,
+    block_id_for_position,
+    block_span,
+    build_block_record,
+    plan_nbr_block_repair,
+    replay_nbr_prefix_state,
+)
 from erasure.replay import plan_full_replay, replay_events_in_memory, select_best_checkpoint_before
 from erasure.selective import plan_selective_repair
 from erasure.store import BudgetBreakdown, FaultHook, SQLiteStore
@@ -19,6 +29,7 @@ from erasure.types import (
     BudgetInfeasibleError,
     Event,
     IncompatibleModelError,
+    NBR_POLICIES,
     NodeState,
     Probe,
     Receipt,
@@ -90,6 +101,16 @@ class ErasureService:
         self._head_manifest_id: int | None = None
         self._journal_min_cut: int | None = None
         self._last_recovery: RecoveryReport | None = None
+        self._is_nbr_kernel = hasattr(kernel, "transition_nbr")
+        if config.policy in NBR_POLICIES and not self._is_nbr_kernel:
+            raise IncompatibleModelError(
+                f"Policy {config.policy!r} requires a neighborhood-dependent kernel (transition_nbr)"
+            )
+        self._writer_ids: list[WriterId] = [initial_writer_id(n) for n in range(config.num_nodes)]
+        self._pending_block_id: int | None = None
+        self._pending_block_events: list[Event] = []
+        self._pending_block_traces: list[EventTrace] = []
+        self._last_block_metrics: BlockRepairMetrics | None = None
 
     @property
     def head_position(self) -> int:
@@ -106,6 +127,14 @@ class ErasureService:
     @property
     def last_recovery(self) -> RecoveryReport | None:
         return self._last_recovery
+
+    @property
+    def last_block_metrics(self) -> BlockRepairMetrics | None:
+        return self._last_block_metrics
+
+    @property
+    def writer_ids(self) -> tuple[WriterId, ...]:
+        return tuple(self._writer_ids)
 
     def close(self) -> None:
         self.store.close()
@@ -148,7 +177,20 @@ class ErasureService:
                     else np.zeros((config.num_nodes,), dtype=np.float64)
                 )
                 # Build deployment start anchor at cut=0 using frozen weights over prefix_events
-                anchor_mem, anchor_ts, _ = replay_events_in_memory(kernel, init_mem, init_ts, pref)
+                if svc._is_nbr_kernel:
+                    anchor_mem, anchor_ts, anchor_wids = replay_nbr_prefix_state(
+                        kernel,  # type: ignore[arg-type]
+                        num_nodes=config.num_nodes,
+                        events=pref,
+                        cutoff=0,
+                        top_k=config.top_k,
+                        query_edge_type=config.query_edge_type,
+                        initial_memories=init_mem,
+                        initial_timestamps=init_ts,
+                    )
+                else:
+                    anchor_mem, anchor_ts, _ = replay_events_in_memory(kernel, init_mem, init_ts, pref)
+                    anchor_wids = [initial_writer_id(n) for n in range(config.num_nodes)]
                 store.initialize_store(
                     config=config,
                     prefix_events=pref,
@@ -157,6 +199,15 @@ class ErasureService:
                     model_weights_bytes=model_weights_bytes,
                     model_config_dict=model_config_dict,
                 )
+                if svc._is_nbr_kernel:
+                    st_init = store.get_service_state()
+                    with store.write_transaction():
+                        store.save_writer_ids(anchor_wids, table="prov_writer_ids")
+                        store.save_writer_ids(anchor_wids, table="prov_anchor_writer_ids")
+                        if st_init.anchor_manifest_id is not None:
+                            store.save_manifest_writer_ids(st_init.anchor_manifest_id, anchor_wids)
+                        if st_init.head_manifest_id is not None:
+                            store.save_manifest_writer_ids(st_init.head_manifest_id, anchor_wids)
             report = svc.recover()
             return svc, report
         except BaseException:
@@ -184,6 +235,7 @@ class ErasureService:
             loaded_mid: int | None = None
             loaded_cut = st.anchor_cut
             used_replay_fallback = False
+            loaded_wids: list[WriterId] | None = None
 
             # Prefer the durable head manifest only if it matches active_epoch and head_position
             if not st.replay_on_restart and st.head_manifest_id is not None:
@@ -198,12 +250,19 @@ class ErasureService:
                         and int(hm_row["cut"]) == st.head_position
                         and int(hm_row["epoch"]) == st.active_epoch
                     ):
-                        mem, ts, bytes_loaded = self.store.load_manifest_state(
-                            st.head_manifest_id, self.config
+                        cand_wids = (
+                            self.store.load_writer_ids(self.config.num_nodes, table="prov_writer_ids")
+                            if self._is_nbr_kernel
+                            else None
                         )
-                        loaded_mid = st.head_manifest_id
-                        loaded_cut = st.head_position
-                        replayed = 0
+                        if (not self._is_nbr_kernel) or (cand_wids is not None):
+                            mem, ts, bytes_loaded = self.store.load_manifest_state(
+                                st.head_manifest_id, self.config
+                            )
+                            loaded_mid = st.head_manifest_id
+                            loaded_cut = st.head_position
+                            loaded_wids = cand_wids
+                            replayed = 0
                 except RecoveryError:
                     loaded_mid = None
 
@@ -212,16 +271,26 @@ class ErasureService:
                 used_replay_fallback = True
                 best_id = st.anchor_manifest_id
                 best_cut = st.anchor_cut
+                best_wids = (
+                    self.store.load_manifest_writer_ids(st.anchor_manifest_id, self.config.num_nodes)
+                    or self.store.load_writer_ids(self.config.num_nodes, table="prov_anchor_writer_ids")
+                    if self._is_nbr_kernel
+                    else None
+                )
                 for m in self.store.list_valid_manifests(kind="checkpoint"):
                     if st.anchor_cut < m.cut <= st.head_position and m.cut >= best_cut:
-                        # Ensure checkpoint is not newer than active_epoch? All checkpoints from
-                        # invalidated cuts were already retired atomically on deletion commit.
+                        if self._is_nbr_kernel:
+                            mw = self.store.load_manifest_writer_ids(m.manifest_id, self.config.num_nodes)
+                            if mw is None:
+                                continue
+                            best_wids = mw
                         best_id = m.manifest_id
                         best_cut = m.cut
                 try:
                     mem, ts, bytes_loaded = self.store.load_manifest_state(best_id, self.config)
                     loaded_mid = best_id
                     loaded_cut = best_cut
+                    loaded_wids = best_wids
                 except RecoveryError:
                     if best_id == st.anchor_manifest_id:
                         raise
@@ -230,17 +299,44 @@ class ErasureService:
                     )
                     loaded_mid = st.anchor_manifest_id
                     loaded_cut = st.anchor_cut
+                    loaded_wids = (
+                        self.store.load_manifest_writer_ids(st.anchor_manifest_id, self.config.num_nodes)
+                        or self.store.load_writer_ids(self.config.num_nodes, table="prov_anchor_writer_ids")
+                        if self._is_nbr_kernel
+                        else None
+                    )
 
                 if self.fault_hook is not None:
                     self.fault_hook("during_recovery")
 
-                tail = self.store.read_range(loaded_cut + 1, st.head_position)
-                mem, ts, replayed = replay_events_in_memory(self.kernel, mem, ts, tail)
+                if self._is_nbr_kernel:
+                    all_surv = self.store.read_range(-10**12, st.head_position)
+                    mem, ts, loaded_wids = replay_nbr_prefix_state(
+                        self.kernel,  # type: ignore[arg-type]
+                        num_nodes=self.config.num_nodes,
+                        events=all_surv,
+                        cutoff=st.head_position,
+                        top_k=self.config.top_k,
+                        query_edge_type=self.config.query_edge_type,
+                        initial_memories=mem,
+                        initial_timestamps=ts,
+                        initial_writer_ids=loaded_wids,
+                        start_after=loaded_cut,
+                    )
+                    replayed = sum(1 for e in all_surv if loaded_cut < e.position <= st.head_position)
+                else:
+                    tail = self.store.read_range(loaded_cut + 1, st.head_position)
+                    mem, ts, replayed = replay_events_in_memory(self.kernel, mem, ts, tail)
             elif self.fault_hook is not None:
                 self.fault_hook("during_recovery")
 
             self._memories = mem
             self._timestamps = ts
+            if self._is_nbr_kernel and loaded_wids is not None:
+                self._writer_ids = [tuple(w) for w in loaded_wids]
+            self._pending_block_id = None
+            self._pending_block_events = []
+            self._pending_block_traces = []
             self._head_position = st.head_position
             self._active_epoch = st.active_epoch
             self._last_timestamp = st.last_timestamp
@@ -310,7 +406,30 @@ class ErasureService:
                 memory=self._memories[ev.destination].copy(),
                 last_timestamp=float(self._timestamps[ev.destination]),
             )
-            new_src, new_dst = self.kernel.transition(ev, pre_src, pre_dst)
+            ev_trace: EventTrace | None = None
+            cand_wids = list(self._writer_ids)
+            if self._is_nbr_kernel:
+                s_nbrs = self.store.recent_neighbors(
+                    ev.source, pos - 1, self.config.top_k, edge_type=self.config.query_edge_type
+                )
+                d_nbrs = self.store.recent_neighbors(
+                    ev.destination, pos - 1, self.config.top_k, edge_type=self.config.query_edge_type
+                )
+                new_src, new_dst, ev_trace = run_nbr_step_with_trace(
+                    self.kernel,  # type: ignore[arg-type]
+                    ev,
+                    self._memories,
+                    self._timestamps,
+                    self._writer_ids,
+                    s_nbrs,
+                    d_nbrs,
+                    top_k=self.config.top_k,
+                    edge_type=self.config.query_edge_type,
+                )
+                cand_wids[ev.source] = event_writer_id(ev.position, 0)
+                cand_wids[ev.destination] = event_writer_id(ev.position, 1)
+            else:
+                new_src, new_dst = self.kernel.transition(ev, pre_src, pre_dst)
 
             cand_mem = self._memories.copy()
             cand_ts = self._timestamps.copy()
@@ -325,12 +444,33 @@ class ErasureService:
             new_anchor_cut = st.anchor_cut
             new_anchor_mem: np.ndarray | None = None
             new_anchor_ts: np.ndarray | None = None
+            new_anchor_wids: list[WriterId] | None = None
             if rollover_anchor and st.anchor_manifest_id is not None:
                 a_mem, a_ts, _ = self.store.load_manifest_state(st.anchor_manifest_id, self.config)
-                span = self.store.read_range(st.anchor_cut + 1, target_anchor)
-                new_anchor_mem, new_anchor_ts, _ = replay_events_in_memory(
-                    self.kernel, a_mem, a_ts, span
-                )
+                if self._is_nbr_kernel:
+                    a_wids = (
+                        self.store.load_manifest_writer_ids(st.anchor_manifest_id, self.config.num_nodes)
+                        or self.store.load_writer_ids(self.config.num_nodes, table="prov_anchor_writer_ids")
+                        or [initial_writer_id(n) for n in range(self.config.num_nodes)]
+                    )
+                    all_through_target = self.store.read_range(-10**12, target_anchor)
+                    new_anchor_mem, new_anchor_ts, new_anchor_wids = replay_nbr_prefix_state(
+                        self.kernel,  # type: ignore[arg-type]
+                        num_nodes=self.config.num_nodes,
+                        events=all_through_target,
+                        cutoff=target_anchor,
+                        top_k=self.config.top_k,
+                        query_edge_type=self.config.query_edge_type,
+                        initial_memories=a_mem,
+                        initial_timestamps=a_ts,
+                        initial_writer_ids=a_wids,
+                        start_after=st.anchor_cut,
+                    )
+                else:
+                    span = self.store.read_range(st.anchor_cut + 1, target_anchor)
+                    new_anchor_mem, new_anchor_ts, _ = replay_events_in_memory(
+                        self.kernel, a_mem, a_ts, span
+                    )
                 new_anchor_cut = target_anchor
 
             with self.store.write_transaction(on_uncertain_commit=self._mark_degraded):
@@ -363,6 +503,10 @@ class ErasureService:
                         timestamps=new_anchor_ts,
                         config=self.config,
                     )
+                    if self._is_nbr_kernel and new_anchor_wids is not None:
+                        self.store.save_manifest_writer_ids(new_anchor_mid, new_anchor_wids)
+                        self.store.save_writer_ids(new_anchor_wids, table="prov_anchor_writer_ids")
+                        self.store.prune_prov_blocks_below_cut(new_anchor_cut)
                     # Prune old anchor and superseded checkpoints
                     self.store.retire_manifests_before_cut(new_anchor_cut, keep_anchor_id=new_anchor_mid)
                     if old_anchor_mid is not None and old_anchor_mid != new_anchor_mid:
@@ -407,6 +551,8 @@ class ErasureService:
                         config=self.config,
                         reuse_fragment_map=reuse_map,
                     )
+                    if self._is_nbr_kernel:
+                        self.store.save_manifest_writer_ids(ckpt_mid, cand_wids)
                 else:
                     ckpt_mid = None
 
@@ -486,15 +632,56 @@ class ErasureService:
                     ),
                 )
 
-                # Enforce budget B (evict oldest optional checkpoints or min work/byte for value policy)
-                eviction_strategy = "value" if self.config.policy == "sparse_selective_value" else "fifo"
-                within, _ = self.store.enforce_budget(
-                    budget_b=self.config.budget_b,
-                    anchor_manifest_id=new_anchor_mid,
-                    protect_head_id=new_head_mid,
-                    current_epoch=st.active_epoch,
-                    eviction_strategy=eviction_strategy,
-                )
+                if self._is_nbr_kernel:
+                    self.store.save_writer_ids(cand_wids, table="prov_writer_ids")
+
+                # Track open block buffer for provenance_blocks policies; emit only COMPLETE blocks
+                pending_reset = False
+                if self.config.policy in ("provenance_blocks", "provenance_blocks_noreuse") and ev_trace is not None:
+                    bid = block_id_for_position(pos, self.config.block_size_l)
+                    lo, hi = block_span(bid, self.config.block_size_l)
+                    if self._pending_block_id != bid:
+                        self._pending_block_id = bid
+                        self._pending_block_events = []
+                        self._pending_block_traces = []
+                    self._pending_block_events.append(ev)
+                    self._pending_block_traces.append(ev_trace)
+                    if pos == hi:
+                        # Only write if the entire span started cleanly at lo and is strictly above anchor
+                        if lo > new_anchor_cut and self._pending_block_events[0].position == lo:
+                            brec = build_block_record(
+                                block_id=bid,
+                                block_size_l=self.config.block_size_l,
+                                kernel_id=self.kernel.model_id,
+                                feature_dim=self.config.feature_dim,
+                                top_k=self.config.top_k,
+                                query_edge_type=self.config.query_edge_type,
+                                epoch=st.active_epoch,
+                                complete=True,
+                                block_events=self._pending_block_events,
+                                traces=self._pending_block_traces,
+                            )
+                            self.store.upsert_prov_block(brec, st.active_epoch, codec=self.config.block_codec)
+                        pending_reset = True
+
+                # Enforce budget B
+                if self.config.policy in NBR_POLICIES:
+                    within, _ = self.store.enforce_prov_budget(
+                        budget_b=self.config.budget_b,
+                        anchor_manifest_id=new_anchor_mid,
+                        protect_head_id=new_head_mid,
+                        current_epoch=st.active_epoch,
+                        provenance_budget_frac=self.config.provenance_budget_frac,
+                    )
+                else:
+                    eviction_strategy = "value" if self.config.policy == "sparse_selective_value" else "fifo"
+                    within, _ = self.store.enforce_budget(
+                        budget_b=self.config.budget_b,
+                        anchor_manifest_id=new_anchor_mid,
+                        protect_head_id=new_head_mid,
+                        current_epoch=st.active_epoch,
+                        eviction_strategy=eviction_strategy,
+                    )
                 if not within and new_head_mid is not None and self.config.policy != "unsafe_live":
                     self.store.conn.execute(
                         "UPDATE service_state SET head_manifest_id = NULL, replay_on_restart = 1 WHERE id = 1"
@@ -518,6 +705,12 @@ class ErasureService:
                 self.fault_hook("after_append_commit_before_install")
             self._memories = cand_mem
             self._timestamps = cand_ts
+            if self._is_nbr_kernel:
+                self._writer_ids = cand_wids
+            if pending_reset:
+                self._pending_block_id = None
+                self._pending_block_events = []
+                self._pending_block_traces = []
             self._head_position = pos
             self._last_timestamp = ev.timestamp
             self._last_event_id = ev.event_id
@@ -720,6 +913,83 @@ class ErasureService:
                     journal_min_cut=st.journal_min_cut,
                     fault_hook=self.fault_hook,
                 )
+            elif self.config.policy in NBR_POLICIES:
+                # Choose newest valid clean checkpoint <= min(earliest_pos - 1, head) with saved writer_ids
+                start_cut = st.anchor_cut
+                start_mid = st.anchor_manifest_id
+                cand_cuts: list[int] = []
+                retired_cuts: list[int] = []
+                start_wids = (
+                    self.store.load_manifest_writer_ids(st.anchor_manifest_id, self.config.num_nodes)
+                    or self.store.load_writer_ids(self.config.num_nodes, table="prov_anchor_writer_ids")
+                    or [initial_writer_id(n) for n in range(self.config.num_nodes)]
+                )
+                for m in self.store.list_valid_manifests(kind="checkpoint"):
+                    if m.cut >= earliest_pos:
+                        retired_cuts.append(int(m.cut))
+                    if st.anchor_cut < m.cut <= earliest_pos - 1 and m.cut >= start_cut:
+                        mw = self.store.load_manifest_writer_ids(m.manifest_id, self.config.num_nodes)
+                        if mw is not None:
+                            cand_cuts.append(int(m.cut))
+                            start_cut = m.cut
+                            start_mid = m.manifest_id
+                            start_wids = mw
+                s_mem, s_ts, s_bytes = self.store.load_manifest_state(start_mid, self.config)
+                all_surv = [
+                    e for e in self.store.read_range(-10**12, st.head_position)
+                    if e.position not in target_positions
+                ]
+                prefix_ev = [e for e in all_surv if e.position <= 0]
+                post_ev = [e for e in all_surv if e.position > 0]
+                stored_blocks = (
+                    self.store.load_prov_blocks()
+                    if self.config.policy in ("provenance_blocks", "provenance_blocks_noreuse")
+                    else {}
+                )
+                renewed_snaps: list[tuple[int, np.ndarray, np.ndarray, list[WriterId]]] = []
+                t_plan0 = time.perf_counter()
+                cand_mem, cand_ts, cand_wids, blocks_upsert, blocks_invalid, bmetrics = plan_nbr_block_repair(
+                    kernel=self.kernel,  # type: ignore[arg-type]
+                    num_nodes=self.config.num_nodes,
+                    prefix_events=prefix_ev,
+                    post_events=post_ev,
+                    start_cut=start_cut,
+                    start_memories=s_mem,
+                    start_timestamps=s_ts,
+                    start_writer_ids=start_wids,
+                    head_position=st.head_position,
+                    incoming_epoch=st.active_epoch,
+                    new_epoch=new_epoch,
+                    stored_blocks=stored_blocks,
+                    block_size_l=self.config.block_size_l,
+                    top_k=self.config.top_k,
+                    query_edge_type=self.config.query_edge_type,
+                    reuse_enabled=(self.config.policy == "provenance_blocks"),
+                    record_new_blocks=(self.config.policy in ("provenance_blocks", "provenance_blocks_noreuse")),
+                    work_limit=self.config.work_limit,
+                    policy_label=self.config.policy,
+                    fault_hook=self.fault_hook,
+                    checkpoint_interval=self.config.checkpoint_interval,
+                    renew_checkpoints=self.config.checkpoint_refresh,
+                    out_renewed_checkpoints=renewed_snaps,
+                )
+                bmetrics.candidate_cuts = sorted(cand_cuts)
+                bmetrics.ckpts_retired = sorted(retired_cuts)
+                self._last_block_metrics = bmetrics
+                reuse_map = {}
+                metrics = RepairMetrics(
+                    policy=self.config.policy,
+                    neural_updates=bmetrics.transitions_executed,
+                    events_scanned=bmetrics.queries_validated + bmetrics.transitions_executed,
+                    affected_nodes=bmetrics.blocks_replayed,
+                    states_reused=bmetrics.events_in_reused_blocks,
+                    states_recomputed=bmetrics.transitions_executed * 2,
+                    bytes_loaded=s_bytes + bmetrics.bytes_loaded,
+                    fallback_reason=bmetrics.fallback_reason,
+                    work_limit_exceeded=bmetrics.work_limit_exceeded,
+                    forward_scan_ms=bmetrics.selector_validation_ms,
+                    reconstruct_ms=(time.perf_counter() - t_plan0) * 1000.0,
+                )
             else:
                 raise ValueError(f"Unsupported policy: {self.config.policy}")
 
@@ -793,6 +1063,39 @@ class ErasureService:
                 self.store.gc_orphan_fragments()
                 checkpoint_io_ms = (time.perf_counter() - t_io0) * 1000.0
 
+                renewed_mids: list[tuple[int, int]] = []
+                if self.config.policy in NBR_POLICIES:
+                    self.store.save_writer_ids(cand_wids, table="prov_writer_ids")
+                    self.store.save_manifest_writer_ids(new_head_mid, cand_wids)
+                    if self.config.checkpoint_refresh and renewed_snaps:
+                        t_rn0 = time.perf_counter()
+                        for rcut, rmem, rts, rwids in renewed_snaps:
+                            rc_mid, _, _, rc_bw, _ = self.store.write_snapshot_manifest(
+                                cut=rcut,
+                                epoch=new_epoch,
+                                kind="checkpoint",
+                                memories=rmem,
+                                timestamps=rts,
+                                config=self.config,
+                            )
+                            self.store.save_manifest_writer_ids(rc_mid, rwids)
+                            bytes_written += rc_bw
+                            renewed_mids.append((rc_mid, rcut))
+                        rn_ms = (time.perf_counter() - t_rn0) * 1000.0
+                        checkpoint_io_ms += rn_ms
+                        if self._last_block_metrics is not None:
+                            self._last_block_metrics.renewal_io_ms = rn_ms
+                    if self.config.policy in ("provenance_blocks", "provenance_blocks_noreuse"):
+                        # Delete invalid/obsolete blocks from affected range and upsert promoted/fresh records
+                        self.store.delete_prov_blocks(blocks_invalid)
+                        for _bid, brec in blocks_upsert.items():
+                            self.store.upsert_prov_block(brec, new_epoch, codec=self.config.block_codec)
+                        # Any stale blocks from prior epochs NOT re-promoted must be retired!
+                        self.store.conn.execute(
+                            "DELETE FROM prov_blocks WHERE epoch != ?",
+                            (new_epoch,),
+                        )
+
                 self.store.write_receipt(
                     rec, current_epoch=new_epoch, retry_ttl_epochs=self.config.retry_ttl_epochs
                 )
@@ -812,14 +1115,40 @@ class ErasureService:
                 )
 
                 # Enforce budget B
-                eviction_strategy = "value" if self.config.policy == "sparse_selective_value" else "fifo"
-                within, _ = self.store.enforce_budget(
-                    budget_b=self.config.budget_b,
-                    anchor_manifest_id=st.anchor_manifest_id,
-                    protect_head_id=new_head_mid,
-                    current_epoch=new_epoch,
-                    eviction_strategy=eviction_strategy,
-                )
+                if self.config.policy in NBR_POLICIES:
+                    within, _ = self.store.enforce_prov_budget(
+                        budget_b=self.config.budget_b,
+                        anchor_manifest_id=st.anchor_manifest_id,
+                        protect_head_id=new_head_mid,
+                        current_epoch=new_epoch,
+                        provenance_budget_frac=self.config.provenance_budget_frac,
+                    )
+                    if renewed_mids and self._last_block_metrics is not None:
+                        surv_mids = {
+                            int(r["manifest_id"])
+                            for r in self.store.conn.execute(
+                                "SELECT manifest_id FROM manifests WHERE valid = 1"
+                            ).fetchall()
+                        }
+                        self._last_block_metrics.ckpts_renewed_kept = [
+                            rcut for rmid, rcut in renewed_mids if rmid in surv_mids
+                        ]
+                        self._last_block_metrics.ckpts_renewed_evicted = [
+                            rcut for rmid, rcut in renewed_mids if rmid not in surv_mids
+                        ]
+                    if self._last_block_metrics is not None:
+                        self._last_block_metrics.writer_id_bytes = self.store.measure_budget(
+                            self.config.budget_b, include_common_bytes=False
+                        ).writer_id_bytes
+                else:
+                    eviction_strategy = "value" if self.config.policy == "sparse_selective_value" else "fifo"
+                    within, _ = self.store.enforce_budget(
+                        budget_b=self.config.budget_b,
+                        anchor_manifest_id=st.anchor_manifest_id,
+                        protect_head_id=new_head_mid,
+                        current_epoch=new_epoch,
+                        eviction_strategy=eviction_strategy,
+                    )
                 if not within:
                     # First drop optional head snapshot (preserving replay-on-restart),
                     # then evict oldest receipts (tombstones preserve erasure truth, I6)
@@ -888,6 +1217,11 @@ class ErasureService:
             # 5. Install committed state into live memory under the same gate
             self._memories = cand_mem
             self._timestamps = cand_ts
+            if self._is_nbr_kernel:
+                self._writer_ids = cand_wids
+                self._pending_block_id = None
+                self._pending_block_events = []
+                self._pending_block_traces = []
             self._active_epoch = new_epoch
             self._head_manifest_id = new_head_mid
             self._journal_min_cut = (
@@ -1013,6 +1347,32 @@ class ErasureService:
                 probe_scores=scores,
                 head_position=self._head_position,
                 epoch=self._active_epoch,
+            )
+
+    def snapshot_nbr_state(self, probes: list[Probe] | None = None) -> NbrOracleState:
+        """Capture exact state including stable writer_ids for strict independent oracle checks."""
+        with self._gate:
+            self._assert_recovered()
+            nbrs = self.store.all_recent_neighbors(
+                self.config.num_nodes, self._head_position, self.config.top_k, edge_type=self.config.query_edge_type
+            )
+            scores: dict[tuple[int, int, float], float] = {}
+            if probes:
+                for p in probes:
+                    s_state = NodeState(self._memories[p.source].copy(), float(self._timestamps[p.source]))
+                    d_state = NodeState(self._memories[p.destination].copy(), float(self._timestamps[p.destination]))
+                    scores[(p.source, p.destination, float(p.timestamp))] = float(
+                        self.kernel.score(
+                            s_state, d_state, nbrs.get(p.source, []), nbrs.get(p.destination, []), float(p.timestamp)
+                        )
+                    )
+            return NbrOracleState(
+                memories=np.array(self._memories, dtype=np.float32, copy=True),
+                timestamps=np.array(self._timestamps, dtype=np.float64, copy=True),
+                writer_ids=tuple(self._writer_ids),
+                neighbors=nbrs,
+                probe_scores=scores,
+                head_position=self._head_position,
             )
 
     def budget_breakdown(self) -> BudgetBreakdown:

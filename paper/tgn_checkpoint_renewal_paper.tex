@@ -1,0 +1,35 @@
+\documentclass[sigplan,10pt,twocolumn]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\usepackage{booktabs}
+\usepackage{graphicx}
+
+\title{Checkpoint Renewal and Budgeted Provenance for Repeatedly Erased Temporal Graph Networks}
+
+\author{Narayanan Subramanian}
+\authornotemark[0]
+\author{Divyansh Rawat}
+\authornotemark[0]
+
+\begin{document}
+\begin{abstract}
+Repeated deletion from a deployed Temporal Graph Network can invalidate checkpoints and increase the cost of later repairs. We compare checkpoint renewal and reusable provenance blocks under a shared logical repair-storage budget in a crash-durable SQLite service with frozen model parameters. Across 5,520 request rows in 53 experimental cells, we observed no mismatches against independent replay and no budget violations. On MOOC, checkpoint renewal reversed the earlier cumulative-latency advantage of provenance. On Wikipedia, provenance without renewal beat renewing checkpoint-only replay in 11 of 12 cumulative cells at a 419,711-byte cap across three windows using seed 17. At that cap, combining both mechanisms lost to checkpoint-only replay with renewal on randomized and clustered sequences across both tested model seeds. The results show why repair policies should be evaluated under the same budget with their metadata charged: retaining more repair state can increase eviction and slow deletion.
+\end{abstract}
+\maketitle
+
+% Public non-anonymous ACM SIGPLAN (10pt, twocolumn) wrapper synchronized with
+% paper/tgn_checkpoint_renewal_paper.md and paper/tgn_checkpoint_renewal_paper.pdf.
+% Repository: https://github.com/narayanan310/tgn-crash-durable-erasure
+% PGCR attribution: https://github.com/divyansh-rawat241/Provenance-Guided-Counterfactual-Replay-for-Event-Level-Unlearning
+
+\section{Introduction and Scope}
+Memory-based TGNs~\cite{rossi2020tgn} absorb historical interactions into mutable per-node memory (e.g., deleting $A$--$B$ requires updating later $B$--$C$ and $C$--$D$ interactions). Deleting a log row after acknowledgement does not erase its influence from older checkpoints; recovering from a stale snapshot resurrects the deleted interaction. Li and Zhou (LateGraph, December 18, 2026)~\cite{li2026lategraph} showed that log-only deletion leaves detectable memory traces and proposed dependency-cone selective repair.
+
+We unify our crash-durable SQLite~\cite{sqlitewal} erasure service (inspired by ARIES~\cite{mohan1992aries}) with provenance-tracking ideas from PGCR. Unlike training-time graph unlearning~\cite{chen2022grapheraser}, all guarantees are scoped to frozen post-deployment serving state, the declared logical repair-byte budget $B$ (including \texttt{writer\_id\_bytes}), and single-host SQLite WAL (\texttt{synchronous=FULL}, \texttt{foreign\_keys=ON}) process-crash recovery.
+
+\section{Related Work and AI Disclosure}
+Our design builds on self-adjusting computation~\cite{acar2011selfadjusting}, LateGraph~\cite{li2026lategraph}, GraphEraser~\cite{chen2022grapheraser}, ARIES~\cite{mohan1992aries}, TGN~\cite{rossi2020tgn}, JODIE~\cite{kumar2019jodie}, and SQLite WAL~\cite{sqlitewal}. Full sections, Tables~1--5, Figures~1--2 (\texttt{figures/}), and Section~6 AI-assistance disclosure reside in \texttt{tgn\_checkpoint\_renewal\_paper.md}.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}

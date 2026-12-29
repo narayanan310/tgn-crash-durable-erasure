@@ -808,6 +808,11 @@ class ConcurrentErasureService:
     ) -> None:
         if policy not in SERVING_POLICIES:
             raise ValueError(f"Unknown serving policy: {policy}")
+        if storage_policy in ("suffix_replay", "provenance_blocks", "provenance_blocks_noreuse"):
+            raise ValueError(
+                f"Policy {storage_policy!r} is currently supported only in serialized ErasureService; "
+                "concurrent publication for neighborhood-dependent provenance blocks is a separate milestone."
+            )
         if storage_policy not in DURABLE_POLICIES:
             raise ValueError(f"Unknown storage_policy: {storage_policy}")
         if kernel is None:
